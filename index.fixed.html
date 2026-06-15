@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商品图文草稿生成器</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind = {
+      config: {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#6366f1',
+              'primary-dark': '#4f46e5',
+              secondary: '#ec4899',
+              accent: '#10b981',
+              success: '#22c55e',
+              warning: '#f59e0b',
+              danger: '#ef4444',
+              info: '#3b82f6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --secondary: #ec4899;
+      --accent: #10b981;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --bg-light: #f9fafb;
+      --bg-white: #ffffff;
+      --border: #e5e7eb;
+      --card-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      --card-hover-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+    
+    * {
+      font-family: 'Inter', sans-serif;
+      box-sizing: border-box;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* 装饰性背景元素 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.05) 50%, transparent 100%);
+      z-index: -1;
+      animation: float 20s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-20px) rotate(1deg);
+      }
+    }
+    
+    .card {
+      background: var(--bg-white);
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      border: 1px solid var(--border);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    
+    .card:hover {
+      box-shadow: var(--card-hover-shadow);
+      transform: translateY(-8px);
+    }
+    
+    .card:hover::before {
+      transform: scaleX(1);
+    }
+    
+    .btn {
+      border-radius: 12px;
+      font-weight: 600;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(99, 102, 241, 0.5);
+    }
+    
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+    
+    .btn-outline {
+      border: 2px solid var(--primary);
+      color: var(--primary);
+      background: var(--bg-white);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+    }
+    
+    .btn-outline:hover {
+      background: var(--primary);
+      color: white;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+    }
+    
+    .btn-secondary {
+      background: #f3f4f6;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    
+    .btn-secondary:hover {
+      background: #e5e7eb;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .input {
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      background: var(--bg-white);
+      padding: 1rem 1.25rem;
+      font-size: 1rem;
+    }
+    
+    .input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 5px rgba(99, 102, 241, 0.1);
+      transform: translateY(-2px);
+    }
+    
+    .section-title {
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 1.5rem;
+      position: relative;
+      font-size: 1.5rem;
+    }
+    
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 0;
+      width: 80px;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 2px;
+      animation: grow 1.5s ease-out;
+    }
+    
+    @keyframes grow {
+      from {
+        width: 0;
+      }
+      to {
+        width: 80px;
+      }
+    }
+    
+    .badge {
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.375rem 0.875rem;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .badge::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transition: left 0.5s ease;
+    }
+    
+    .badge:hover::before {
+      left: 100%;
+    }
+    
+    .badge-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    
+    .badge-info {
+      background: rgba(59, 130, 246, 0.15);
+      color: var(--info);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+    
+    .badge-primary {
+      background: rgba(99, 102, 241, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+    
+    .image-upload-area {
+      border: 3px dashed var(--border);
+      border-radius: 16px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      background: rgba(99, 102, 241, 0.05);
+      padding: 2.5rem;
+      text-align: center;
+    }
+    
+    .image-upload-area:hover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.1);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.15);
+    }
+    
+    .product-card {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      background: var(--bg-white);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .product-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    
+    .product-card:hover {
+      box-shadow: var(--card-hover-shadow);
+      border-color: var(--primary);
+      transform: translateY(-5px);
+    }
+    
+    .product-card:hover::before {
+      transform: scaleX(1);
+    }
+    
+    .draft-card {
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      background: var(--bg-white);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .draft-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    
+    .draft-card:hover {
+      box-shadow: var(--card-hover-shadow);
+      border-color: var(--primary);
+      transform: translateY(-4px);
+    }
+    
+    .draft-card:hover::before {
+      transform: scaleX(1);
+    }
+    
+    .main-image-preview {
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(135deg, #f6f9fc, #e9ecef);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    
+    .main-image-preview:hover {
+      transform: scale(1.02);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+    }
+    
+    .main-image-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
+      padding: 2.5rem;
+      color: white;
+      transform: translateY(20px);
+      opacity: 0.9;
+      transition: all 0.3s ease;
+    }
+    
+    .main-image-preview:hover .main-image-overlay {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    
+    .header-gradient {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .header-gradient::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxkZWZzPjxwYXR0ZXJuIGlkPSJwYXR0ZXJuIiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB3aWR0aD0iNDAiIGhlaWdodD0iNDAiPjxwYXRoIGQ9Ik0gNDAgMCBMIDAgMCAwIDQwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMC4yIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI3BhdHRlcm4pIiAvPjwvc3ZnPg==');
+      opacity: 0.3;
+      animation: header-shift 20s linear infinite;
+    }
+    
+    @keyframes header-shift {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(-40px);
+      }
+    }
+    
+    /* 动画效果 */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(40px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.8;
+        transform: scale(1.05);
+      }
+    }
+    
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    
+    .fade-in-up {
+      animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    
+    .pulse {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    .slide-in {
+      animation: slideIn 0.6s ease-out forwards;
+    }
+    
+    /* 导航栏样式 */
+    .nav-bar {
+      background: var(--bg-white);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    
+    .nav-item {
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    
+    .nav-item::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transition: width 0.3s ease;
+    }
+    
+    .nav-item:hover::after,
+    .nav-item.active::after {
+      width: 100%;
+    }
+    
+    .nav-item.active {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    
+    /* 页面容器 */
+    .page {
+      display: none;
+    }
+    
+    .page.active {
+      display: block;
+      animation: fadeInUp 0.5s ease-out;
+    }
+    
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+      .container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      
+      .card {
+        border-radius: 16px;
+      }
+      
+      .header-gradient {
+        padding: 1rem;
+      }
+      
+      .section-title {
+        font-size: 1.25rem;
+      }
+      
+      .section-title::after {
+        width: 60px;
+      }
+      
+      .nav-bar {
+        overflow-x: auto;
+      }
+    }
+    
+    /* 滚动条样式 */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: var(--primary);
+      border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary-dark);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    const { useState } = React;
+
+    // 顶部导航组件
+    const Header = ({ onImportExcel, onAddTestData, onNewProduct }) => (
+      <header className="header-gradient">
+        <div className="container mx-auto px-6 py-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div className="fade-in-up">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <h1 className="text-4xl font-bold tracking-tight">
+                  商品图文草稿生成器
+                </h1>
+              </div>
+              <p className="text-white/90 mt-3 max-w-2xl text-lg leading-relaxed">
+                批量上传商品信息和图片，生成可用于上架初稿的主图、标题和卖点文案，提高运营效率。
+              </p>
+              <div className="flex flex-wrap gap-3 mt-6">
+                <span className="badge bg-white/20 text-white border border-white/30">
+                  批量生成
+                </span>
+                <span className="badge bg-white/20 text-white border border-white/30">
+                  智能文案
+                </span>
+                <span className="badge bg-white/20 text-white border border-white/30">
+                  主图预览
+                </span>
+              </div>
+            </div>
+            <div className="flex space-x-4 w-full md:w-auto fade-in-up" style={{ animationDelay: '0.3s' }}>
+              <button 
+                className="btn btn-outline px-6 py-4 w-full md:w-auto text-lg"
+                onClick={onImportExcel}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                导入 Excel
+              </button>
+              <button 
+                className="btn btn-primary px-6 py-4 w-full md:w-auto text-lg"
+                onClick={onNewProduct}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                新建商品
+              </button>
+              <button 
+                className="btn bg-accent text-white px-6 py-4 w-full md:w-auto text-lg hover:bg-accent/90"
+                onClick={onAddTestData}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                测试数据
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+    );
+
+    // 商品表单组件
+    const ProductForm = ({ onAddProduct, editingProduct, onUpdateProduct, onCancelEdit }) => {
+      const [formData, setFormData] = useState({
+        name: '',
+        category: '',
+        brand: '',
+        material: '',
+        size: '',
+        color: '',
+        targetAudience: '',
+        productImages: [],
+        referenceImages: [],
+        referenceLinks: '',
+        saveToLibrary: false
+      });
+
+      React.useEffect(() => {
+        if (editingProduct) {
+          const referenceLinks = Array.isArray(editingProduct.referenceLinks)
+            ? editingProduct.referenceLinks.join('\n')
+            : (editingProduct.referenceLinks || '');
+
+          setFormData({
+            ...editingProduct,
+            productImages: editingProduct.productImages || [],
+            referenceImages: editingProduct.referenceImages || [],
+            referenceLinks
+          });
+        }
+      }, [editingProduct]);
+
+      const handleChange = (e) => {
+        const { name, value, type, checked } = e.target;
+        setFormData(prev => ({
+          ...prev,
+          [name]: type === 'checkbox' ? checked : value
+        }));
+      };
+
+      const handleImageUpload = (e, field) => {
+        const files = Array.from(e.target.files);
+        const imageUrls = files.map(file => URL.createObjectURL(file));
+        setFormData(prev => ({
+          ...prev,
+          [field]: [...prev[field], ...imageUrls]
+        }));
+      };
+
+      const handleRemoveImage = (field, index) => {
+        setFormData(prev => ({
+          ...prev,
+          [field]: prev[field].filter((_, i) => i !== index)
+        }));
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!formData.name) {
+          alert('商品名称不能为空');
+          return;
+        }
+
+        const productData = {
+          ...formData,
+          referenceLinks: formData.referenceLinks.split('\n').filter(link => link.trim())
+        };
+
+        if (editingProduct) {
+          onUpdateProduct(productData);
+        } else {
+          onAddProduct(productData);
+        }
+
+        if (!editingProduct) {
+          setFormData({
+            name: '',
+            category: '',
+            brand: '',
+            material: '',
+            size: '',
+            color: '',
+            targetAudience: '',
+            productImages: [],
+            referenceImages: [],
+            referenceLinks: '',
+            saveToLibrary: false
+          });
+        }
+      };
+
+      return (
+        <div className="card p-8 fade-in-up">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-gray-800 section-title">
+              {editingProduct ? '编辑商品' : '添加商品'}
+            </h2>
+            {editingProduct && (
+              <span className="badge badge-primary">
+                编辑模式
+              </span>
+            )}
+          </div>
+          
+          <form onSubmit={handleSubmit} className="space-y-8">
+            <div className="space-y-6">
+              <div className="slide-in" style={{ animationDelay: '0.1s' }}>
+                <label className="block text-sm font-semibold text-gray-700 mb-3">商品名称 <span className="text-red-500">*</span></label>
+                <input 
+                  type="text" 
+                  name="name" 
+                  value={formData.name} 
+                  onChange={handleChange} 
+                  className="input w-full px-5 py-4 text-lg"
+                  placeholder="请输入商品名称"
+                />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 slide-in" style={{ animationDelay: '0.2s' }}>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">类目</label>
+                  <input 
+                    type="text" 
+                    name="category" 
+                    value={formData.category} 
+                    onChange={handleChange} 
+                    className="input w-full px-5 py-4"
+                    placeholder="请输入类目"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">品牌</label>
+                  <input 
+                    type="text" 
+                    name="brand" 
+                    value={formData.brand} 
+                    onChange={handleChange} 
+                    className="input w-full px-5 py-4"
+                    placeholder="请输入品牌"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 slide-in" style={{ animationDelay: '0.3s' }}>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">材质</label>
+                  <input 
+                    type="text" 
+                    name="material" 
+                    value={formData.material} 
+                    onChange={handleChange} 
+                    className="input w-full px-5 py-4"
+                    placeholder="请输入材质"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">尺寸</label>
+                  <input 
+                    type="text" 
+                    name="size" 
+                    value={formData.size} 
+                    onChange={handleChange} 
+                    className="input w-full px-5 py-4"
+                    placeholder="请输入尺寸"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 slide-in" style={{ animationDelay: '0.4s' }}>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">颜色</label>
+                  <input 
+                    type="text" 
+                    name="color" 
+                    value={formData.color} 
+                    onChange={handleChange} 
+                    className="input w-full px-5 py-4"
+                    placeholder="请输入颜色"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">适用人群</label>
+                  <input 
+                    type="text" 
+                    name="targetAudience" 
+                    value={formData.targetAudience} 
+                    onChange={handleChange} 
+                    className="input w-full px-5 py-4"
+                    placeholder="请输入适用人群"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="slide-in" style={{ animationDelay: '0.5s' }}>
+              <label className="block text-sm font-semibold text-gray-700 mb-3">商品图片</label>
+              <div className="image-upload-area p-6 mb-6">
+                <div className="text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+                    <svg className="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <p className="text-gray-600 mb-2">点击或拖拽上传图片</p>
+                  <p className="text-gray-400 text-sm">支持 JPG、PNG、WebP 格式</p>
+                  <label className="mt-4 inline-block w-full">
+                    <input 
+                      type="file" 
+                      multiple 
+                      accept="image/*" 
+                      onChange={(e) => handleImageUpload(e, 'productImages')}
+                      className="hidden"
+                    />
+                    <span className="btn btn-outline px-6 py-3 text-primary border-primary hover:bg-primary hover:text-white w-full inline-block transition-all">
+                      选择图片文件
+                    </span>
+                  </label>
+                </div>
+              </div>
+              {formData.productImages.length > 0 && (
+                <div className="grid grid-cols-3 gap-4 mt-4">
+                  {formData.productImages.map((image, index) => (
+                    <div key={index} className="relative group">
+                      <img 
+                        src={image} 
+                        alt={`商品图片 ${index + 1}`} 
+                        className="w-full h-28 object-cover rounded-xl transition-transform duration-500 group-hover:scale-110"
+                      />
+                      <button 
+                        type="button"
+                        className="absolute top-3 right-3 bg-red-500 text-white rounded-full p-2 w-8 h-8 flex items-center justify-center text-sm opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600"
+                        onClick={() => handleRemoveImage('productImages', index)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="slide-in" style={{ animationDelay: '0.6s' }}>
+              <label className="block text-sm font-semibold text-gray-700 mb-3">参考素材</label>
+              <div className="image-upload-area p-6 mb-6">
+                <div className="text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-secondary/10 flex items-center justify-center">
+                    <svg className="w-8 h-8 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </div>
+                  <p className="text-gray-600 mb-2">点击或拖拽上传参考图片</p>
+                  <p className="text-gray-400 text-sm">支持 JPG、PNG、WebP 格式</p>
+                  <label className="mt-4 inline-block w-full">
+                    <input 
+                      type="file" 
+                      multiple 
+                      accept="image/*" 
+                      onChange={(e) => handleImageUpload(e, 'referenceImages')}
+                      className="hidden"
+                    />
+                    <span className="btn btn-outline px-6 py-3 text-secondary border-secondary hover:bg-secondary hover:text-white w-full inline-block transition-all">
+                      选择参考图片
+                    </span>
+                  </label>
+                </div>
+              </div>
+              {formData.referenceImages.length > 0 && (
+                <div className="grid grid-cols-3 gap-4 mt-4">
+                  {formData.referenceImages.map((image, index) => (
+                    <div key={index} className="relative group">
+                      <img 
+                        src={image} 
+                        alt={`参考图片 ${index + 1}`} 
+                        className="w-full h-28 object-cover rounded-xl transition-transform duration-500 group-hover:scale-110"
+                      />
+                      <button 
+                        type="button"
+                        className="absolute top-3 right-3 bg-red-500 text-white rounded-full p-2 w-8 h-8 flex items-center justify-center text-sm opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600"
+                        onClick={() => handleRemoveImage('referenceImages', index)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              
+              <div className="mt-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-3">参考链接</label>
+                <textarea 
+                  name="referenceLinks" 
+                  value={formData.referenceLinks} 
+                  onChange={handleChange} 
+                  className="input w-full px-5 py-4"
+                  rows={4}
+                  placeholder="请输入参考链接，一行一个"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3 slide-in" style={{ animationDelay: '0.7s' }}>
+              <input 
+                type="checkbox" 
+                name="saveToLibrary" 
+                checked={formData.saveToLibrary} 
+                onChange={handleChange}
+                className="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary"
+              />
+              <label className="text-sm font-medium text-gray-700">保存到素材库，方便下次使用</label>
+            </div>
+
+            <div className="flex space-x-4 pt-4 slide-in" style={{ animationDelay: '0.8s' }}>
+              {editingProduct && (
+                <button 
+                  type="button" 
+                  className="btn btn-secondary flex-1 py-4 text-lg"
+                  onClick={onCancelEdit}
+                >
+                  取消
+                </button>
+              )}
+              <button 
+                type="submit" 
+                className="btn btn-primary flex-1 py-4 text-lg"
+              >
+                {editingProduct ? '更新商品' : '添加到批量列表'}
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    };
+
+    // 商品列表组件
+    const ProductList = ({ 
+      products, 
+      selectedProducts, 
+      onSelectProduct, 
+      onEditProduct, 
+      onDeleteProduct, 
+      onGenerateDrafts,
+      onStartAddProduct
+    }) => (
+      <div className="card p-8 fade-in-up">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-8">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-800 section-title">待生成商品列表</h2>
+            <p className="text-gray-600 mt-2">已添加 {products.length} 个商品，选中 {selectedProducts.length} 个</p>
+          </div>
+          <button 
+            className="btn btn-primary px-6 py-4 text-lg flex items-center"
+            onClick={onGenerateDrafts}
+            disabled={selectedProducts.length === 0}
+            style={{ 
+              opacity: selectedProducts.length === 0 ? 0.6 : 1, 
+              cursor: selectedProducts.length === 0 ? 'not-allowed' : 'pointer',
+              animation: selectedProducts.length > 0 ? 'pulse 2s infinite' : 'none'
+            }}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            批量生成草稿 ({selectedProducts.length})
+          </button>
+        </div>
+        
+        {products.length === 0 ? (
+          <div className="text-center py-24 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl border border-dashed border-gray-200">
+            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-primary/10 flex items-center justify-center">
+              <svg className="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+            </div>
+            <p className="text-2xl font-semibold text-gray-700 mb-4">还没有添加商品</p>
+            <p className="text-gray-500 mb-8">请先添加商品或导入 Excel 文件</p>
+            <button 
+              className="btn btn-outline px-6 py-3"
+              onClick={onStartAddProduct}
+            >
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              立即添加商品
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {products.map((product, index) => (
+              <div key={product.id} className="product-card p-6 fade-in-up" style={{ animationDelay: `${index * 0.1}s` }}>
+                <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+                  <div className="flex items-center space-x-5 flex-1">
+                    <input 
+                      type="checkbox" 
+                      checked={selectedProducts.includes(product.id)}
+                      onChange={() => onSelectProduct(product.id)}
+                      className="w-6 h-6 rounded border-gray-300 text-primary focus:ring-primary"
+                    />
+                    
+                    <div className="w-24 h-24 flex-shrink-0">
+                      {product.productImages.length > 0 ? (
+                        <div className="relative group">
+                          <img 
+                            src={product.productImages[0]} 
+                            alt={product.name} 
+                            className="w-full h-full object-cover rounded-xl transition-transform duration-500 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-primary/10 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        </div>
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl flex items-center justify-center">
+                          <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-gray-800 mb-3">{product.name}</h3>
+                      <div className="text-sm text-gray-600 flex flex-wrap gap-3">
+                        <span className="badge badge-info">{product.category || '未分类'}</span>
+                        <span className="badge badge-success">{product.brand || '无品牌'}</span>
+                        <span className={`badge ${product.saveToLibrary ? 'badge-success' : 'badge-primary'}`}>
+                          {product.saveToLibrary ? '已保存素材' : '未保存素材'}
+                        </span>
+                        {product.status === 'generated' && (
+                          <span className="badge bg-accent/15 text-accent border border-accent/30">
+                            已生成草稿
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex space-x-3">
+                    <button 
+                      className="btn btn-outline px-5 py-2.5 text-sm flex items-center"
+                      onClick={() => onEditProduct(product)}
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                      编辑
+                    </button>
+                    <button 
+                      className="btn btn-secondary px-5 py-2.5 text-sm text-red-500 border border-red-200 hover:bg-red-50 flex items-center"
+                      onClick={() => onDeleteProduct(product.id)}
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                      删除
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+
+    // 生成结果组件
+    const DraftResult = ({ drafts, products, onRegenerateDraft, onAdoptDraft }) => {
+      const copyToClipboard = (text) => {
+        navigator.clipboard.writeText(text).then(() => {
+          alert('复制成功');
+        });
+      };
+
+      const getProductInfo = (productId) => {
+        return products.find(p => p.id === productId);
+      };
+
+      return (
+        <div className="card p-8 mt-8 fade-in-up">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-gray-800 section-title">生成结果</h2>
+            <span className="badge badge-primary">
+              已生成 {drafts.length} 个草稿
+            </span>
+          </div>
+          
+          {drafts.length === 0 ? (
+            <div className="text-center py-24 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl border border-dashed border-gray-200">
+              <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-primary/10 flex items-center justify-center">
+                <svg className="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <p className="text-2xl font-semibold text-gray-700 mb-4">还没有生成草稿</p>
+              <p className="text-gray-500 mb-8">请先选择商品并点击「批量生成草稿」按钮</p>
+              <button className="btn btn-outline px-6 py-3">
+                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                查看商品列表
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {drafts.map((draft, index) => {
+                const product = getProductInfo(draft.productId);
+                if (!product) return null;
+
+                return (
+                  <div key={draft.productId} className="draft-card p-6 fade-in-up" style={{ animationDelay: `${index * 0.15}s` }}>
+                    <div className="flex flex-col lg:flex-row gap-8">
+                      <div className="w-full lg:w-1/3">
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-sm font-semibold text-gray-700">主图草稿</h3>
+                          {draft.adopted && (
+                            <span className="badge bg-success/15 text-success border border-success/30">
+                              已采用
+                            </span>
+                          )}
+                        </div>
+                        <div className="main-image-preview w-full aspect-square">
+                          <img 
+                            src={draft.mainImagePreview} 
+                            alt={`${product.name} 主图`} 
+                            className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                          />
+                          <div className="main-image-overlay">
+                            <h4 className="text-xl font-bold truncate">{product.name}</h4>
+                            <p className="text-sm mt-3 line-clamp-2 opacity-90">{draft.sellingPoints[0]}</p>
+                            <div className="mt-4 flex space-x-3">
+                              <span className="bg-primary/80 text-white text-xs px-3 py-1.5 rounded-full">{product.brand || '品牌'}</span>
+                              <span className="bg-gray-700/80 text-white text-xs px-3 py-1.5 rounded-full">{product.category || '类目'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="w-full lg:w-2/3">
+                        <div className="mb-6">
+                          <h3 className="text-sm font-semibold text-gray-700 mb-3">标题</h3>
+                          <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-100 transition-all hover:shadow-md">
+                            <p className="text-gray-800 font-semibold text-lg">{draft.title}</p>
+                            <button 
+                              className="mt-4 text-sm text-primary hover:text-primary-dark hover:underline flex items-center transition-all hover:translate-x-1"
+                              onClick={() => copyToClipboard(draft.title)}
+                            >
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                              </svg>
+                              复制标题
+                            </button>
+                          </div>
+                        </div>
+                        
+                        <div className="mb-6">
+                          <h3 className="text-sm font-semibold text-gray-700 mb-3">卖点文案</h3>
+                          <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-100 transition-all hover:shadow-md">
+                            {draft.sellingPoints.map((point, index) => (
+                              <p key={index} className="text-gray-800 mb-4 flex items-start">
+                                <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-3 flex-shrink-0 mt-0.5">
+                                  {index + 1}
+                                </span>
+                                {point}
+                              </p>
+                            ))}
+                            <button 
+                              className="mt-3 text-sm text-primary hover:text-primary-dark hover:underline flex items-center transition-all hover:translate-x-1"
+                              onClick={() => copyToClipboard(draft.sellingPoints.join('\n'))}
+                            >
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                              </svg>
+                              复制文案
+                            </button>
+                          </div>
+                        </div>
+                        
+                        <div className="flex flex-wrap gap-4">
+                          <button 
+                            className="btn btn-outline px-5 py-3 text-sm flex items-center"
+                            onClick={() => onRegenerateDraft(draft.productId)}
+                          >
+                            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            重新生成
+                          </button>
+                          <button 
+                            className={`btn px-5 py-3 text-sm flex items-center ${draft.adopted ? 'bg-success text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                            onClick={() => onAdoptDraft(draft.productId)}
+                          >
+                            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                            {draft.adopted ? '已采用' : '标记为采用'}
+                          </button>
+                          <button className="btn btn-outline px-5 py-3 text-sm flex items-center">
+                            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            下载主图
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // 素材库页面
+    const LibraryPage = ({ libraryItems, onRemoveFromLibrary }) => (
+      <div className="container mx-auto px-4 py-12">
+        <div className="card p-8 fade-in-up">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-gray-800 section-title">素材库</h2>
+            <span className="badge badge-primary">
+              共 {libraryItems.length} 个素材
+            </span>
+          </div>
+          
+          {libraryItems.length === 0 ? (
+            <div className="text-center py-24 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl border border-dashed border-gray-200">
+              <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-primary/10 flex items-center justify-center">
+                <svg className="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <p className="text-2xl font-semibold text-gray-700 mb-4">素材库为空</p>
+              <p className="text-gray-500 mb-8">在添加商品时勾选"保存到素材库"选项来添加素材</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {libraryItems.map((item, index) => (
+                <div key={item.id} className="product-card p-6 fade-in-up" style={{ animationDelay: `${index * 0.1}s` }}>
+                  <div className="mb-4">
+                    {item.productImages.length > 0 ? (
+                      <div className="relative group">
+                        <img 
+                          src={item.productImages[0]} 
+                          alt={item.name} 
+                          className="w-full h-48 object-cover rounded-xl transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-primary/10 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                      </div>
+                    ) : (
+                      <div className="w-full h-48 bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl flex items-center justify-center">
+                        <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-800 mb-3">{item.name}</h3>
+                  <div className="text-sm text-gray-600 flex flex-wrap gap-2 mb-4">
+                    <span className="badge badge-info">{item.category || '未分类'}</span>
+                    <span className="badge badge-success">{item.brand || '无品牌'}</span>
+                    <span className="badge badge-primary">{item.productImages.length} 张图片</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-gray-500">
+                      保存于 {new Date(item.savedAt).toLocaleString()}
+                    </span>
+                    <button 
+                      className="btn btn-secondary px-4 py-2 text-sm text-red-500 border border-red-200 hover:bg-red-50 flex items-center"
+                      onClick={() => onRemoveFromLibrary(item.id)}
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                      移除
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+
+    // 已生成草稿页面
+    const DraftsPage = ({ drafts, products, onRegenerateDraft, onAdoptDraft }) => {
+      const copyToClipboard = (text) => {
+        navigator.clipboard.writeText(text).then(() => {
+          alert('复制成功');
+        });
+      };
+
+      const getProductInfo = (productId) => {
+        return products.find(p => p.id === productId);
+      };
+
+      return (
+        <div className="container mx-auto px-4 py-12">
+          <div className="card p-8 fade-in-up">
+            <div className="flex items-center justify-between mb-8">
+              <h2 className="text-2xl font-bold text-gray-800 section-title">已生成草稿</h2>
+              <span className="badge badge-primary">
+                共 {drafts.length} 个草稿
+              </span>
+            </div>
+            
+            {drafts.length === 0 ? (
+              <div className="text-center py-24 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl border border-dashed border-gray-200">
+                <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-primary/10 flex items-center justify-center">
+                  <svg className="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <p className="text-2xl font-semibold text-gray-700 mb-4">还没有生成草稿</p>
+                <p className="text-gray-500 mb-8">请先在批量生成页面创建草稿</p>
+              </div>
+            ) : (
+              <div className="space-y-8">
+                {drafts.map((draft, index) => {
+                  const product = getProductInfo(draft.productId);
+                  if (!product) return null;
+
+                  return (
+                    <div key={draft.productId} className="draft-card p-6 fade-in-up" style={{ animationDelay: `${index * 0.15}s` }}>
+                      <div className="flex flex-col lg:flex-row gap-8">
+                        <div className="w-full lg:w-1/3">
+                          <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-sm font-semibold text-gray-700">主图草稿</h3>
+                            {draft.adopted && (
+                              <span className="badge bg-success/15 text-success border border-success/30">
+                                已采用
+                              </span>
+                            )}
+                          </div>
+                          <div className="main-image-preview w-full aspect-square">
+                            <img 
+                              src={draft.mainImagePreview} 
+                              alt={`${product.name} 主图`} 
+                              className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                            />
+                            <div className="main-image-overlay">
+                              <h4 className="text-xl font-bold truncate">{product.name}</h4>
+                              <p className="text-sm mt-3 line-clamp-2 opacity-90">{draft.sellingPoints[0]}</p>
+                              <div className="mt-4 flex space-x-3">
+                                <span className="bg-primary/80 text-white text-xs px-3 py-1.5 rounded-full">{product.brand || '品牌'}</span>
+                                <span className="bg-gray-700/80 text-white text-xs px-3 py-1.5 rounded-full">{product.category || '类目'}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="w-full lg:w-2/3">
+                          <div className="mb-6">
+                            <h3 className="text-sm font-semibold text-gray-700 mb-3">标题</h3>
+                            <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-100 transition-all hover:shadow-md">
+                              <p className="text-gray-800 font-semibold text-lg">{draft.title}</p>
+                              <button 
+                                className="mt-4 text-sm text-primary hover:text-primary-dark hover:underline flex items-center transition-all hover:translate-x-1"
+                                onClick={() => copyToClipboard(draft.title)}
+                              >
+                                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                复制标题
+                              </button>
+                            </div>
+                          </div>
+                          
+                          <div className="mb-6">
+                            <h3 className="text-sm font-semibold text-gray-700 mb-3">卖点文案</h3>
+                            <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-100 transition-all hover:shadow-md">
+                              {draft.sellingPoints.map((point, index) => (
+                                <p key={index} className="text-gray-800 mb-4 flex items-start">
+                                  <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-3 flex-shrink-0 mt-0.5">
+                                    {index + 1}
+                                  </span>
+                                  {point}
+                                </p>
+                              ))}
+                              <button 
+                                className="mt-3 text-sm text-primary hover:text-primary-dark hover:underline flex items-center transition-all hover:translate-x-1"
+                                onClick={() => copyToClipboard(draft.sellingPoints.join('\n'))}
+                              >
+                                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                复制文案
+                              </button>
+                            </div>
+                          </div>
+                          
+                          <div className="flex flex-wrap gap-4">
+                            <button 
+                              className="btn btn-outline px-5 py-3 text-sm flex items-center"
+                              onClick={() => onRegenerateDraft(draft.productId)}
+                            >
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                              </svg>
+                              重新生成
+                            </button>
+                            <button 
+                              className={`btn px-5 py-3 text-sm flex items-center ${draft.adopted ? 'bg-success text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                              onClick={() => onAdoptDraft(draft.productId)}
+                            >
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                              {draft.adopted ? '已采用' : '标记为采用'}
+                            </button>
+                            <button className="btn btn-outline px-5 py-3 text-sm flex items-center">
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                              </svg>
+                              下载主图
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    // AI图片生成页面
+    const ImageGenPage = () => {
+      const [prompt, setPrompt] = useState('');
+      const [resultImage, setResultImage] = useState(null);
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState('');
+      const [selectedMode, setSelectedMode] = useState('poster');
+      const [selectedStyle, setSelectedStyle] = useState('');
+
+      const PROXY_URL = 'http://127.0.0.1:3010';
+
+      const handleGenerate = async () => {
+        if (!prompt.trim()) {
+          setError('❌ 参数错误：请输入提示词');
+          return;
+        }
+
+        const apiKey = localStorage.getItem('ai_image_api_key') || '';
+        const model = localStorage.getItem('ai_image_model') || '';
+        let finalPrompt = prompt;
+        
+        // 根据选择的模式和风格生成提示词前缀
+        const modePrompts = {
+          poster: '生成电商促销海报，',
+          douyin: '生成抖音电商首图，竖版比例，',
+          background: '',
+          scene: '将产品合成到精美场景中，',
+          festival: `生成${selectedStyle || '节日'}主题海报，`,
+          custom: ''
+        };
+        
+        if (selectedMode !== 'custom') {
+          finalPrompt = modePrompts[selectedMode] + prompt;
+        }
+
+        setLoading(true);
+        setError('');
+        setResultImage(null);
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 60000); // 60秒超时
+
+        try {
+          console.log('=== 生成请求开始 ===');
+          console.log('API Key:', apiKey ? '已配置' : '未配置');
+          console.log('提示词:', finalPrompt);
+          console.log('模式:', selectedMode);
+          console.log('风格:', selectedStyle || '无');
+          console.log('模型/接入点:', model || '未配置');
+          
+          // 调用本地代理服务器
+          const response = await fetch(`${PROXY_URL}/api/generate-image`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              prompt: finalPrompt,
+              mode: selectedMode,
+              style: selectedStyle,
+              apiKey,
+              model
+            }),
+            signal: controller.signal
+          });
+
+          clearTimeout(timeoutId);
+          console.log('=== 响应结果 ===');
+          console.log('状态码:', response.status);
+          console.log('状态描述:', response.statusText);
+          
+          const data = await response.json();
+          console.log('响应数据:', JSON.stringify(data, null, 2));
+          
+          if (response.ok) {
+            if (data.success && data.imageUrl) {
+              setResultImage(data.imageUrl);
+              console.log('✅ 图片生成成功:', data.imageUrl);
+            } else {
+              setError(`❌ 生成结果异常：${data.error || '代理服务器返回数据格式不正确'}`);
+              console.error('数据格式错误:', data);
+            }
+          } else {
+            const errorMsg = data.error || '代理服务器请求失败';
+            console.error('❌ 代理服务器错误:', data);
+            setError(`❌ 代理服务器错误：${errorMsg}`);
+          }
+        } catch (err) {
+          clearTimeout(timeoutId);
+          console.error('=== 异常捕获 ===');
+          console.error('错误对象:', err);
+          
+          let displayError = '';
+          
+          if (err.name === 'AbortError') {
+            displayError = '⏰ 请求超时：服务器响应时间超过60秒';
+          } else if (err.name === 'TypeError' && err.message.includes('Failed to fetch')) {
+            displayError = `🌐 无法连接到本地服务\n请确保已启动本地服务：\n1. 打开终端\n2. 进入项目目录\n3. 运行: PORT=3010 node local-dev-server.js\n4. 打开页面: http://127.0.0.1:3010/\n注意：/api/generate-image 是接口地址，不是网页预览地址`;
+          } else if (err.message === 'Load failed') {
+            displayError = `🌐 请求加载失败\n请检查代理服务器是否正常运行`;
+          } else if (err.name === 'SyntaxError') {
+            displayError = `📝 数据解析错误：${err.message}`;
+          } else {
+            displayError = `❌ 请求失败：${err.message}`;
+          }
+          
+          setError(displayError);
+        } finally {
+          setLoading(false);
+          console.log('=== 请求结束 ===');
+        }
+      };
+
+      const handleDownloadImage = async () => {
+        if (!resultImage) return;
+
+        try {
+          const response = await fetch(resultImage);
+          if (!response.ok) throw new Error('图片下载失败');
+
+          const blob = await response.blob();
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = 'generated-image.png';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(objectUrl);
+        } catch (err) {
+          window.open(resultImage, '_blank');
+        }
+      };
+
+      const modes = [
+        { id: 'poster', name: '海报生成', desc: '生成电商促销海报', icon: 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z' },
+        { id: 'douyin', name: '抖音首图', desc: '生成抖音电商首图', icon: 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z' },
+        { id: 'background', name: '背景替换', desc: '更换商品背景', icon: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' },
+        { id: 'scene', name: '场景合成', desc: '生成场景化图片', icon: 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+        { id: 'festival', name: '节日海报', desc: '生成节日主题海报', icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z' },
+        { id: 'custom', name: '自定义', desc: '自定义生成', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z' }
+      ];
+
+      const styles = ['春节', '中秋', '国庆', '圣诞', '新年', '情人节'];
+
+      return (
+        <div className="min-h-screen bg-gray-50">
+          {/* 顶部导航 */}
+          <header className="bg-white border-b border-gray-100">
+            <div className="container mx-auto px-6 py-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                    <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                  <div>
+                    <h1 className="text-lg font-semibold text-gray-800">Easy Vibe</h1>
+                    <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Beta</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                    <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.613 10.097l.305-.919m2.907.919a4.456 4.456 0 01-1.756 4.729l-.443.104a4.567 4.567 0 001.756-4.73l.443-.104m0 5.613l-.443-.105a4.557 4.557 0 01-1.756-4.729l.305-.919m-2.907-.919a4.447 4.447 0 001.756 4.729l.443.104a4.574 4.574 0 01-1.756 4.729l-.443.105" />
+                    </svg>
+                  </button>
+                  <button className="btn btn-primary px-4 py-2 text-sm">
+                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    Transform
+                  </button>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* 主标题区域 */}
+          <div className="bg-white border-b border-gray-100">
+            <div className="container mx-auto px-6 py-8">
+              <div className="text-center">
+                <h2 className="text-2xl font-bold text-gray-800">AI图像生成工具</h2>
+                <p className="text-gray-500 mt-2">上传商品图片，一键生成电商海报、抖音首图等营销素材</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="container mx-auto px-6 py-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* 左侧：功能区域 */}
+              <div className="lg:col-span-2 space-y-6">
+                {/* 选择生成模式 */}
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                  <h3 className="text-base font-semibold text-gray-700 mb-4">选择生成模式</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {modes.map((mode) => (
+                      <button
+                        key={mode.id}
+                        onClick={() => setSelectedMode(mode.id)}
+                        className={`p-4 rounded-xl border-2 text-left transition-all ${
+                          selectedMode === mode.id
+                            ? 'border-primary bg-primary/5 shadow-md'
+                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${
+                          selectedMode === mode.id ? 'bg-primary/10' : 'bg-gray-100'
+                        }`}>
+                          <svg className={`w-5 h-5 ${selectedMode === mode.id ? 'text-primary' : 'text-gray-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={mode.icon} />
+                          </svg>
+                        </div>
+                        <h4 className={`font-semibold text-sm ${selectedMode === mode.id ? 'text-primary' : 'text-gray-700'}`}>{mode.name}</h4>
+                        <p className="text-xs text-gray-500 mt-1">{mode.desc}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 选择风格 */}
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                  <h3 className="text-base font-semibold text-gray-700 mb-4">选择风格</h3>
+                  <div className="flex flex-wrap gap-3">
+                    {styles.map((style) => (
+                      <button
+                        key={style}
+                        onClick={() => setSelectedStyle(selectedStyle === style ? '' : style)}
+                        className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                          selectedStyle === style
+                            ? 'bg-primary text-white shadow-md'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        {style}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 输入提示词 */}
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                  <h3 className="text-base font-semibold text-gray-700 mb-4">输入提示词</h3>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="text"
+                      value={prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                      placeholder="What do you want to create?"
+                      className="flex-1 px-4 py-3 bg-gray-50 rounded-full border-none focus:ring-2 focus:ring-primary/50 outline-none transition-all"
+                      onKeyPress={(e) => e.key === 'Enter' && handleGenerate()}
+                    />
+                    <button
+                      onClick={handleGenerate}
+                      disabled={loading || !prompt.trim()}
+                      className="btn btn-primary px-6 py-3 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {loading ? (
+                        <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                      ) : (
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                      )}
+                      生成
+                    </button>
+                  </div>
+                  {error && (
+                    <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
+                      {error}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 右侧：信息区域 */}
+              <div className="space-y-6">
+                {/* AI图像生成介绍 */}
+                <div className="bg-gradient-to-br from-purple-600 to-pink-500 rounded-2xl p-6 text-white">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center">
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold">AI 图像生成</h3>
+                      <span className="text-xs text-white/70">Beta</span>
+                    </div>
+                  </div>
+                  <p className="text-white/90 text-sm mb-4">使用先进的AI技术，为您的商品生成专业的营销素材</p>
+                  <ul className="space-y-2">
+                    {['电商海报生成', '抖音首图制作', '智能背景替换', '场景化合成'].map((item, index) => (
+                      <li key={index} className="flex items-center gap-2">
+                        <svg className="w-4 h-4 text-green-300" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                        <span className="text-sm text-white/90">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* 使用提示 */}
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                  <h3 className="text-base font-semibold text-gray-700 mb-4">使用提示</h3>
+                  <ol className="space-y-3">
+                    <li className="flex items-start gap-3">
+                      <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0 text-xs font-medium">1</span>
+                      <span className="text-gray-600 text-sm">上传清晰的商品图片，建议使用白底图</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0 text-xs font-medium">2</span>
+                      <span className="text-gray-600 text-sm">选择合适的生成模式和风格</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0 text-xs font-medium">3</span>
+                      <span className="text-gray-600 text-sm">在输入框中添加额外提示词以获得更好的效果</span>
+                    </li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+
+            {/* 生成结果弹窗 */}
+            {resultImage && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] overflow-auto">
+                  <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+                    <h3 className="font-semibold text-gray-800">生成结果</h3>
+                    <button
+                      onClick={() => setResultImage(null)}
+                      className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center"
+                    >
+                      <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div className="p-6">
+                    <img
+                      src={resultImage}
+                      alt="生成结果"
+                      className="w-full max-h-[50vh] object-contain rounded-xl"
+                    />
+                    <div className="mt-6 flex gap-3">
+                      <button
+                        onClick={() => window.open(resultImage, '_blank')}
+                        className="btn btn-outline px-4 py-2 flex-1"
+                      >
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        查看大图
+                      </button>
+                      <button
+                        onClick={handleDownloadImage}
+                        className="btn btn-primary px-4 py-2 flex-1"
+                      >
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        下载
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    // 设置页面
+    const SettingsPage = () => {
+      const [apiKey, setApiKey] = useState(localStorage.getItem('ai_image_api_key') || '');
+      const [imageModel, setImageModel] = useState(localStorage.getItem('ai_image_model') || '');
+      const [saved, setSaved] = useState(false);
+
+      const handleSave = () => {
+        localStorage.setItem('ai_image_api_key', apiKey);
+        localStorage.setItem('ai_image_model', imageModel.trim());
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      };
+
+      return (
+        <div className="container mx-auto px-4 py-12">
+          <div className="card p-8 fade-in-up max-w-2xl">
+            <h2 className="text-2xl font-bold text-gray-800 section-title">系统设置</h2>
+            
+            {/* API Key 配置 */}
+            <div className="mt-8">
+              <h3 className="text-lg font-semibold text-gray-700 mb-4">AI 图片生成 API Key</h3>
+              <div className="bg-gray-50 rounded-xl p-6">
+                <label className="block text-sm font-medium text-gray-600 mb-2">API Key</label>
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="请输入您的火山方舟 API Key"
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all font-mono text-sm"
+                />
+                <p className="mt-2 text-xs text-gray-500">
+                  API Key 可从火山方舟平台获取。获取地址：https://ark.volcengine.com/
+                </p>
+                
+                <label className="block text-sm font-medium text-gray-600 mt-5 mb-2">模型/接入点 ID</label>
+                <input
+                  type="text"
+                  value={imageModel}
+                  onChange={(e) => setImageModel(e.target.value)}
+                  placeholder="请输入已开通的图片生成模型或接入点 ID"
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all font-mono text-sm"
+                />
+                <p className="mt-2 text-xs text-gray-500">
+                  如果提示模型不存在或无权限，请到火山方舟控制台复制你账号已开通的图片生成接入点 ID。
+                </p>
+                <button
+                  onClick={handleSave}
+                  className="mt-4 btn btn-primary px-6 py-2"
+                >
+                  {saved ? (
+                    <>
+                      <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                      已保存
+                    </>
+                  ) : (
+                    <>保存设置</>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* 使用说明 */}
+            <div className="mt-8">
+              <h3 className="text-lg font-semibold text-gray-700 mb-4">使用说明</h3>
+              <div className="bg-blue-50 rounded-xl p-6">
+                <ol className="space-y-3 text-sm text-gray-700">
+                  <li className="flex items-start gap-3">
+                    <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 text-xs font-medium">1</span>
+                    <span>登录火山方舟平台获取 API Key</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 text-xs font-medium">2</span>
+                    <span>在此页面输入 API Key 并点击保存</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 text-xs font-medium">3</span>
+                    <span>返回 AI 图片生成页面，输入提示词即可生成图片</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // 主应用组件
+    const App = () => {
+      const [currentPage, setCurrentPage] = useState('home');
+      const [products, setProducts] = useState([]);
+      const [selectedProducts, setSelectedProducts] = useState([]);
+      const [generatedDrafts, setGeneratedDrafts] = useState([]);
+      const [editingProduct, setEditingProduct] = useState(null);
+      const [libraryItems, setLibraryItems] = useState([]);
+
+      const focusProductNameInput = () => {
+        setTimeout(() => {
+          document.querySelector('input[name="name"]')?.focus();
+        }, 0);
+      };
+
+      const handleStartAddProduct = () => {
+        setCurrentPage('home');
+        setEditingProduct(null);
+        focusProductNameInput();
+      };
+
+      const handleAddProduct = (product) => {
+        const newProduct = {
+          id: Date.now().toString(),
+          ...product,
+          status: 'draft'
+        };
+        setProducts([...products, newProduct]);
+        
+        // 如果设置了保存到素材库，则添加到素材库
+        if (product.saveToLibrary) {
+          const libraryItem = {
+            id: `lib_${Date.now()}`,
+            productId: newProduct.id,
+            name: newProduct.name,
+            category: newProduct.category,
+            brand: newProduct.brand,
+            productImages: newProduct.productImages,
+            referenceImages: newProduct.referenceImages,
+            savedAt: new Date().toISOString()
+          };
+          setLibraryItems([...libraryItems, libraryItem]);
+        }
+      };
+
+      const handleEditProduct = (product) => {
+        setEditingProduct(product);
+      };
+
+      const handleUpdateProduct = (updatedProduct) => {
+        setProducts(products.map(p => 
+          p.id === updatedProduct.id ? updatedProduct : p
+        ));
+        setEditingProduct(null);
+      };
+
+      const handleDeleteProduct = (productId) => {
+        setProducts(products.filter(p => p.id !== productId));
+        setSelectedProducts(selectedProducts.filter(id => id !== productId));
+        setGeneratedDrafts(generatedDrafts.filter(d => d.productId !== productId));
+      };
+
+      const handleSelectProduct = (productId) => {
+        setSelectedProducts(prev => 
+          prev.includes(productId) 
+            ? prev.filter(id => id !== productId)
+            : [...prev, productId]
+        );
+      };
+
+      const handleGenerateDrafts = () => {
+        if (selectedProducts.length === 0) {
+          alert('请选择要生成草稿的商品');
+          return;
+        }
+
+        const newDrafts = selectedProducts.map(productId => {
+          const product = products.find(p => p.id === productId);
+          if (!product) return null;
+
+          const title = `${product.brand || '品牌'} ${product.name} ${product.material || ''} ${product.color || ''} ${product.targetAudience || ''} 正品`;
+          const sellingPoints = [
+            `${product.brand || '品牌'}品牌，${product.material || '优质'}材质，${product.color || '多色'}可选，${product.targetAudience || '通用'}适用`,
+            `高品质${product.name}，尺寸${product.size || '标准'}，${product.category || '综合'}类目热销产品`
+          ];
+
+          return {
+            productId: product.id,
+            mainImagePreview: product.productImages[0] || 'https://picsum.photos/id/31/400/400',
+            title,
+            sellingPoints,
+            adopted: false,
+            generatedAt: new Date().toISOString()
+          };
+        }).filter(Boolean);
+
+        setGeneratedDrafts(prev => {
+          const existingIds = new Set(prev.map(d => d.productId));
+          const newDraftsFiltered = newDrafts.filter(d => !existingIds.has(d.productId));
+          return [...prev, ...newDraftsFiltered];
+        });
+
+        setProducts(products.map(p => 
+          selectedProducts.includes(p.id) 
+            ? { ...p, status: 'generated' }
+            : p
+        ));
+      };
+
+      const handleRegenerateDraft = (productId) => {
+        const product = products.find(p => p.id === productId);
+        if (!product) return;
+
+        const title = `${product.brand || '品牌'} ${product.name} ${product.material || ''} ${product.color || ''} ${product.targetAudience || ''} 热销`;
+        const sellingPoints = [
+          `${product.brand || '品牌'}官方正品，${product.material || '优质'}材质，适合${product.targetAudience || '大众'}`,
+          `${product.name}，${product.size || '标准'}尺寸，${product.color || '多色'}配色，${product.category || '综合'}类目首选`
+        ];
+
+        setGeneratedDrafts(prev => 
+          prev.map(d => 
+            d.productId === productId 
+              ? { ...d, title, sellingPoints, generatedAt: new Date().toISOString() }
+              : d
+          )
+        );
+      };
+
+      const handleAdoptDraft = (productId) => {
+        setGeneratedDrafts(prev => 
+          prev.map(d => 
+            d.productId === productId 
+              ? { ...d, adopted: !d.adopted }
+              : d
+          )
+        );
+      };
+
+      const handleRemoveFromLibrary = (libraryItemId) => {
+        setLibraryItems(prev => prev.filter(item => item.id !== libraryItemId));
+      };
+
+      const handleImportExcel = () => {
+        const mockProducts = [
+          {
+            id: Date.now().toString() + '1',
+            name: '纯棉T恤',
+            category: '服装',
+            brand: '品牌A',
+            material: '纯棉',
+            size: 'M/L/XL',
+            color: '白色/黑色',
+            targetAudience: '成人',
+            productImages: ['https://picsum.photos/id/614/400/400'], // 服装相关图片
+            referenceImages: [],
+            referenceLinks: [],
+            saveToLibrary: true,
+            status: 'draft'
+          },
+          {
+            id: Date.now().toString() + '2',
+            name: '运动鞋',
+            category: '鞋靴',
+            brand: '品牌B',
+            material: '合成革',
+            size: '39-44',
+            color: '蓝色',
+            targetAudience: '青少年',
+            productImages: ['https://picsum.photos/id/21/400/400'], // 鞋子相关图片
+            referenceImages: [],
+            referenceLinks: [],
+            saveToLibrary: false,
+            status: 'draft'
+          }
+        ];
+        setProducts([...products, ...mockProducts]);
+        alert('Excel 导入成功，添加了 2 个商品');
+      };
+
+      const handleAddTestData = () => {
+        const testProducts = [
+          {
+            id: Date.now().toString() + 'test1',
+            name: '纯棉短袖T恤',
+            category: '服装',
+            brand: '优衣库',
+            material: '100%纯棉',
+            size: 'S/M/L/XL',
+            color: '白色/黑色/灰色/蓝色',
+            targetAudience: '成人',
+            productImages: ['https://picsum.photos/id/614/400/400'], // 服装相关图片
+            referenceImages: ['https://picsum.photos/id/615/300/300', 'https://picsum.photos/id/616/300/300'],
+            referenceLinks: ['https://example.com/tshirt1', 'https://example.com/tshirt2'],
+            saveToLibrary: true,
+            status: 'draft'
+          },
+          {
+            id: Date.now().toString() + 'test2',
+            name: '跑步运动鞋',
+            category: '鞋靴',
+            brand: '耐克',
+            material: '合成革+网面',
+            size: '39-45',
+            color: '黑色/白色/蓝色',
+            targetAudience: '运动爱好者',
+            productImages: ['https://picsum.photos/id/21/400/400'], // 鞋子相关图片
+            referenceImages: ['https://picsum.photos/id/22/300/300'],
+            referenceLinks: ['https://example.com/shoe1'],
+            saveToLibrary: true,
+            status: 'draft'
+          },
+          {
+            id: Date.now().toString() + 'test3',
+            name: '无线蓝牙耳机',
+            category: '数码产品',
+            brand: '苹果',
+            material: '塑料+金属',
+            size: '均码',
+            color: '白色',
+            targetAudience: '所有人群',
+            productImages: ['https://picsum.photos/id/96/400/400'], // 电子产品相关图片
+            referenceImages: [],
+            referenceLinks: [],
+            saveToLibrary: false,
+            status: 'draft'
+          },
+          {
+            id: Date.now().toString() + 'test4',
+            name: '保温杯',
+            category: '家居用品',
+            brand: '膳魔师',
+            material: '不锈钢',
+            size: '500ml',
+            color: '红色/蓝色/黑色',
+            targetAudience: '办公人士',
+            productImages: ['https://picsum.photos/id/225/400/400'], // 杯子相关图片
+            referenceImages: ['https://picsum.photos/id/226/300/300', 'https://picsum.photos/id/227/300/300', 'https://picsum.photos/id/228/300/300'],
+            referenceLinks: ['https://example.com/cup1', 'https://example.com/cup2', 'https://example.com/cup3'],
+            saveToLibrary: true,
+            status: 'draft'
+          }
+        ];
+        setProducts([...products, ...testProducts]);
+        alert('测试数据添加成功，添加了 4 个商品');
+      };
+
+      return (
+        <div className="min-h-screen">
+          <Header 
+            onImportExcel={handleImportExcel}
+            onAddTestData={handleAddTestData}
+            onNewProduct={handleStartAddProduct}
+          />
+          
+          {/* 导航栏 */}
+          <nav className="nav-bar">
+            <div className="container mx-auto px-4">
+              <div className="flex space-x-8 py-4">
+                <button 
+                  className={`nav-item px-4 py-2 text-lg transition-all ${currentPage === 'home' ? 'active' : 'text-gray-600 hover:text-primary'}`}
+                  onClick={() => setCurrentPage('home')}
+                >
+                  <svg className="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                  </svg>
+                  批量生成
+                </button>
+                <button 
+                  className={`nav-item px-4 py-2 text-lg transition-all ${currentPage === 'library' ? 'active' : 'text-gray-600 hover:text-primary'}`}
+                  onClick={() => setCurrentPage('library')}
+                >
+                  <svg className="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  素材库
+                </button>
+                <button 
+                  className={`nav-item px-4 py-2 text-lg transition-all ${currentPage === 'drafts' ? 'active' : 'text-gray-600 hover:text-primary'}`}
+                  onClick={() => setCurrentPage('drafts')}
+                >
+                  <svg className="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  已生成草稿
+                </button>
+                <button 
+                  className={`nav-item px-4 py-2 text-lg transition-all ${currentPage === 'imageGen' ? 'active' : 'text-gray-600 hover:text-primary'}`}
+                  onClick={() => setCurrentPage('imageGen')}
+                >
+                  <svg className="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  AI图片生成
+                </button>
+                <button 
+                  className={`nav-item px-4 py-2 text-lg transition-all ${currentPage === 'settings' ? 'active' : 'text-gray-600 hover:text-primary'}`}
+                  onClick={() => setCurrentPage('settings')}
+                >
+                  <svg className="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  设置
+                </button>
+              </div>
+            </div>
+          </nav>
+
+          {/* 页面内容 */}
+          <div className="page-container">
+            {/* 批量生成页面 */}
+            <div className={`page ${currentPage === 'home' ? 'active' : ''}`}>
+              <div className="container mx-auto px-4 py-12">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  <div className="lg:col-span-1">
+                    <ProductForm 
+                      onAddProduct={handleAddProduct}
+                      editingProduct={editingProduct}
+                      onUpdateProduct={handleUpdateProduct}
+                      onCancelEdit={() => setEditingProduct(null)}
+                    />
+                  </div>
+                  
+                  <div className="lg:col-span-2">
+                    <ProductList 
+                      products={products}
+                      selectedProducts={selectedProducts}
+                      onSelectProduct={handleSelectProduct}
+                      onEditProduct={handleEditProduct}
+                      onDeleteProduct={handleDeleteProduct}
+                      onGenerateDrafts={handleGenerateDrafts}
+                      onStartAddProduct={handleStartAddProduct}
+                    />
+                    
+                    <DraftResult 
+                      drafts={generatedDrafts}
+                      products={products}
+                      onRegenerateDraft={handleRegenerateDraft}
+                      onAdoptDraft={handleAdoptDraft}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 素材库页面 */}
+            <div className={`page ${currentPage === 'library' ? 'active' : ''}`}>
+              <LibraryPage 
+                libraryItems={libraryItems}
+                onRemoveFromLibrary={handleRemoveFromLibrary}
+              />
+            </div>
+
+            {/* AI图片生成页面 */}
+            <div className={`page ${currentPage === 'imageGen' ? 'active' : ''}`}>
+              <ImageGenPage />
+            </div>
+
+            {/* 已生成草稿页面 */}
+            <div className={`page ${currentPage === 'drafts' ? 'active' : ''}`}>
+              <DraftsPage 
+                drafts={generatedDrafts}
+                products={products}
+                onRegenerateDraft={handleRegenerateDraft}
+                onAdoptDraft={handleAdoptDraft}
+              />
+            </div>
+
+            {/* 设置页面 */}
+            <div className={`page ${currentPage === 'settings' ? 'active' : ''}`}>
+              <SettingsPage />
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
